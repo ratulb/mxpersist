@@ -1,4 +1,4 @@
-"""mxpersist: persistence contracts shared by mx DB providers.
+"""Mxpersist: persistence contracts shared by mx DB providers.
 
 Schema model, instance validation, migration planning, installed-schema
 catalog metadata, and persistence faults. XML/JSON primitives come from
