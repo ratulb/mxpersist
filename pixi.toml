@@ -5,6 +5,21 @@ channels = ["https://conda.modular.com/max", "conda-forge"]
 platforms = ["linux-64", "linux-aarch64", "osx-arm64"]
 preview = ["pixi-build"]
 
+# Makes this repo consumable as a pixi source dependency.
+[package]
+name = "mxpersist"
+version = "0.1.0"
+
+[package.build]
+backend = { name = "pixi-build-mojo", version = "*" }
+
+[package.build-dependencies]
+mojo-compiler = ">=1.2.0"
+mxtree = { git = "https://github.com/ratulb/mxtree", rev = "82b6b955808ac6855bc842dcbbf53011202a97f7" }
+
+[package.run-dependencies]
+mxtree = { git = "https://github.com/ratulb/mxtree", rev = "82b6b955808ac6855bc842dcbbf53011202a97f7" }
+
 [dependencies]
 mojo = "==1.2.0"
 mxtree = { git = "https://github.com/ratulb/mxtree", rev = "82b6b955808ac6855bc842dcbbf53011202a97f7" }
