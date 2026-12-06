@@ -54,3 +54,5 @@ from .doc_store import (
     DOC_PUT,
     DOC_DEL,
 )
+
+from .lease import LeaseRow, LeaseStore
