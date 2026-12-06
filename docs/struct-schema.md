@@ -195,6 +195,21 @@ Constraints:
    destructive; stable field ids or rename metadata would be needed later.
 6. Child body ownership (see above) affects what `mx_body` means for parents.
 
+## Slice 1 (implemented)
+
+`mxpersist/struct_schema.mojo` adds `KeyLike`, `Key[T]` and `Persistable` with a
+provided `doc_def()` that returns a `DocDef`. `tests/test_struct_schema.mojo`
+covers text- and int-keyed structs, and `tests/struct_reject.sh` checks that
+a missing key, two keys, an unsupported field type and an unsupported key type
+each fail compilation with the expected message.
+
+Slice 1 limits, to be lifted as Mojo's comptime support allows:
+
+- scalar fields only (`String`, `Int`, `Bool`);
+- the key must be the first field, because a comptime loop cannot accumulate a
+  count in Mojo 1.2.0 (enforced as "field 0 is the key and no other field is");
+- no `Optional`, `List`, `Ref` or nested structs yet.
+
 ## Spike plan
 
 1. Descriptor dump for one nested struct with scalars, `Optional`, `List` and a
