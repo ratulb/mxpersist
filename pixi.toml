@@ -28,5 +28,6 @@ mxtree = { git = "https://github.com/ratulb/mxtree", rev = "82b6b955808ac6855bc8
 test-schema = "mojo run -I . tests/test_schema.mojo"
 test-instance = "mojo run -I . tests/test_instance.mojo"
 test-struct = "mojo run -I . tests/test_struct_schema.mojo"
+test-struct-store = "mojo run -I . tests/test_struct_store.mojo"
 test-struct-reject = "bash tests/struct_reject.sh"
-test = { depends-on = ["test-schema", "test-instance", "test-struct", "test-struct-reject"] }
+test = { depends-on = ["test-schema", "test-instance", "test-struct", "test-struct-store", "test-struct-reject"] }

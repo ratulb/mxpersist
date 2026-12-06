@@ -3,7 +3,9 @@
 A struct conforms to `Persistable`, declares its document name, and marks its
 key field with `Key[T]`. The provided `doc_def()` reflects `Self` at compile
 time and returns the same `DocDef` the XML schema would describe, so
-`generate_ddl` consumes both sources unchanged.
+`generate_ddl` consumes both sources unchanged. `to_body()` is also provided;
+`from_body()` must be implemented by the struct because Mojo 1.2.0 cannot
+assign a converted value into a field of parameterized type.
 
 Slice 1 supports scalar fields only: `String` (text), `Int` (int) and `Bool`
 (bool), plus a `Key[String]` or `Key[Int]` key. The key must be the first
@@ -18,6 +20,9 @@ parameter or a local of the enclosing generic context, not when a type
 expression is passed down into another helper.
 """
 from std.collections import List
+from std.io import Writer
+
+from mxtree import XMLform
 
 from .schema import DocDef, ListDef, Member
 
@@ -28,7 +33,7 @@ trait KeyLike:
     comptime field_type: AnyType
 
 
-struct Key[T: Movable & Deinitable](KeyLike):
+struct Key[T: Movable & Deinitable & Writable](KeyLike, Writable):
     """Wraps the key field: `var id: Key[String]`."""
 
     comptime field_type = Self.T
@@ -36,6 +41,9 @@ struct Key[T: Movable & Deinitable](KeyLike):
 
     def __init__(out self, var value: Self.T):
         self.value = value^
+
+    def write_to[W: Writer](self, mut writer: W):
+        writer.write(self.value)
 
 
 def _field(name: String, type: String) -> Member:
@@ -109,12 +117,30 @@ def _doc_def_of[T: Persistable]() -> DocDef:
     return DocDef(String(doc), String(key_field), members^, List[ListDef]())
 
 
+def _to_text[V: Writable](value: V) -> String:
+    return String(value)
+
+
+def _escape(text: String) -> String:
+    var out = String()
+    for b in text.as_bytes():
+        if b == 38:  # &
+            out += "&amp;"
+        elif b == 60:  # <
+            out += "&lt;"
+        elif b == 62:  # >
+            out += "&gt;"
+        else:
+            out += chr(Int(b))
+    return out^
+
+
 trait Persistable:
     """Opt-in document mapping for a Mojo struct.
 
-    Consumers implement `doc_name` and conform; `doc_def()` is provided and
-    reflects `Self`. The checks run at compile time whenever `doc_def()` is
-    instantiated.
+    Consumers implement `doc_name` and `from_body` and conform; `doc_def()`
+    and `to_body()` are provided and reflect `Self`. The checks run at compile
+    time whenever `doc_def()` is instantiated.
     """
 
     comptime doc_name: String
@@ -122,3 +148,31 @@ trait Persistable:
     @staticmethod
     def doc_def() -> DocDef:
         return _doc_def_of[Self]()
+
+    @staticmethod
+    def from_body(root: XMLform) raises -> Self:
+        ...
+
+    def to_body(self) -> String:
+        var out = String("<") + Self.doc_name + ">"
+        comptime names = reflect[Self].field_names()
+        comptime types = reflect[Self].field_types()
+        comptime n = reflect[Self].field_count()
+        comptime for i in range(n):
+            comptime nm = names[i]
+            out += "<" + String(nm) + ">"
+            comptime if conforms_to(types[i], Writable):
+                comptime if types[i] == Bool:
+                    var flag = _to_text(reflect[Self].field_ref[i](self))
+                    if flag == "True":
+                        out += "true"
+                    else:
+                        out += "false"
+                else:
+                    out += _escape(_to_text(reflect[Self].field_ref[i](self)))
+            else:
+                comptime tn = reflect[types[i]].name()
+                comptime assert False, "field type is not Writable: " + tn
+            out += "</" + String(nm) + ">"
+        out += "</" + Self.doc_name + ">"
+        return out^

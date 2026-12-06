@@ -57,3 +57,4 @@ from .doc_store import (
 
 from .lease import LeaseRow, LeaseStore
 from .struct_schema import Key, KeyLike, Persistable
+from .struct_store import delete_struct, get_struct, put_struct, struct_key
