@@ -1,7 +1,7 @@
 from std.testing import assert_equal, assert_true
 
 from mxpersist.schema import DocDef
-from mxpersist.struct_schema import Key, Persistable, Row
+from mxpersist.struct_schema import Key, Persistable, Ref, Row
 
 
 @fieldwise_init
@@ -19,6 +19,22 @@ struct Customer(Persistable):
             row.text("name"),
             row.int("age"),
             row.bool("active"),
+        )
+
+
+@fieldwise_init
+struct Order(Persistable):
+    comptime doc_name = String("order")
+    var id: Key[String]
+    var customer: Ref[Customer]
+    var total: Int
+
+    @staticmethod
+    def from_row(row: Row) raises -> Self:
+        return Self(
+            Key[String](row.text("id")),
+            Ref[Customer](row.text("customer")),
+            row.int("total"),
         )
 
 
@@ -77,6 +93,20 @@ def main() raises:
     assert_equal(back.age, 30)
     assert_true(back.active)
     print("  ok   row round-trips without a document encoding")
+
+    var o = Order(Key[String]("o1"), Ref[Customer]("c1"), 10)
+    var od = Order.doc_def()
+    assert_equal(od.members[1].name, "customer")
+    assert_true(od.members[1].is_link())
+    assert_equal(od.members[1].to, "customer")
+    assert_true(od.members[1].required)
+    var o_row = o.to_row()
+    assert_equal(o_row.text("customer"), "c1")
+    assert_equal(o_row.int("total"), 10)
+    var o_back = Order.from_row(o_row)
+    assert_equal(o_back.customer.key, "c1")
+    assert_equal(o_back.total, 10)
+    print("  ok   ref fields map to links and rows")
 
     var tag_row = Tag(Key[Int](-3), "t").to_row()
     assert_equal(tag_row.int("id"), -3)

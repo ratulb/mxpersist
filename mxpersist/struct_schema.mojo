@@ -11,8 +11,9 @@ implemented by the struct because Mojo 1.2.0 cannot assign a converted value
 into a field of parameterized type. The XML `DocStore` adapter lives in
 `struct_body.mojo`, so struct consumers never import `mxtree`.
 
-Slice 1 supports scalar fields only: `String` (text), `Int` (int) and `Bool`
-(bool), plus a `Key[String]` or `Key[Int]` key. The key must be the first
+Slice 1 supports scalar fields: `String` (text), `Int` (int) and `Bool`
+(bool), a `Key[String]` or `Key[Int]` key, and a single strong
+`Ref[Target]` link to another `Persistable` document. The key must be the first
 field in slice 1: Mojo 1.2.0 comptime loops cannot accumulate a count, so
 "exactly one key" is enforced as "field 0 is the key and no other field is".
 Unsupported shapes fail compilation with a `comptime assert` naming the
@@ -33,6 +34,12 @@ trait KeyLike:
     """Marker for the field that is the document key."""
 
     comptime field_type: AnyType
+
+
+trait RefLike:
+    """Marker for a single strong link to another document."""
+
+    comptime target_doc_name: String
 
 
 struct Key[T: Movable & Deinitable & Writable](KeyLike, Writable):
@@ -59,6 +66,23 @@ def _field(name: String, type: String) -> Member:
         0,
         False,
         String(),
+        False,
+        False,
+        String(),
+    )
+
+
+def _link(name: String, target: String) -> Member:
+    return Member(
+        1,
+        name,
+        String(),
+        True,
+        List[String](),
+        0,
+        0,
+        False,
+        target,
         False,
         False,
         String(),
@@ -101,21 +125,25 @@ def _doc_def_of[T: Persistable]() -> DocDef:
             comptime if key_type == Int:
                 members.append(_field(String(fname), String("int")))
         else:
-            comptime if types[i] == String:
-                members.append(_field(String(fname), String("text")))
-            comptime if types[i] == Int:
-                members.append(_field(String(fname), String("int")))
-            comptime if types[i] == Bool:
-                members.append(_field(String(fname), String("bool")))
-            comptime if types[i] != String and types[i] != Int and types[
-                i
-            ] != Bool:
-                comptime tn = reflect[types[i]].name()
-                comptime assert False, (
-                    "unsupported field type '"
-                    + tn
-                    + "' (slice 1: String, Int, Bool)"
-                )
+            comptime if conforms_to(types[i], RefLike):
+                comptime target = types[i].target_doc_name
+                members.append(_link(String(fname), String(target)))
+            comptime if not conforms_to(types[i], RefLike):
+                comptime if types[i] == String:
+                    members.append(_field(String(fname), String("text")))
+                comptime if types[i] == Int:
+                    members.append(_field(String(fname), String("int")))
+                comptime if types[i] == Bool:
+                    members.append(_field(String(fname), String("bool")))
+                comptime if types[i] != String and types[i] != Int and types[
+                    i
+                ] != Bool:
+                    comptime tn = reflect[types[i]].name()
+                    comptime assert False, (
+                        "unsupported field type '"
+                        + tn
+                        + "' (slice 1: String, Int, Bool)"
+                    )
     return DocDef(String(doc), String(key_field), members^, List[ListDef]())
 
 
@@ -212,3 +240,16 @@ trait Persistable:
                 comptime tn = reflect[types[i]].name()
                 comptime assert False, "field type is not Writable: " + tn
         return row^
+
+
+struct Ref[T: Persistable](RefLike, Writable):
+    """Single strong link to another document: `var parent: Ref[Customer]`."""
+
+    comptime target_doc_name = Self.T.doc_name
+    var key: String
+
+    def __init__(out self, key: String):
+        self.key = key.copy()
+
+    def write_to[W: Writer](self, mut writer: W):
+        writer.write(self.key)

@@ -222,7 +222,8 @@ Slice 1 limits, to be lifted as Mojo's comptime support allows:
 - scalar fields only (`String`, `Int`, `Bool`);
 - the key must be the first field, because a comptime loop cannot accumulate a
   count in Mojo 1.2.0 (enforced as "field 0 is the key and no other field is");
-- no `Optional`, `List`, `Ref` or nested structs yet.
+- no `Optional`, `List` or nested structs yet; a single strong
+  `Ref[Target]` link is supported and maps to the existing FK column.
 
 ## Spike plan
 
