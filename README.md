@@ -4,13 +4,12 @@ Persistence contracts shared by the mx database providers: document schemas
 (XML or Mojo structs), instance validation, migration planning, catalog
 metadata, store traits, and faults.
 
-`mxpersist` is the backend-independent persistence layer of the mxcore
-family. It owns the contracts and does no I/O: `mxdb-pg` implements them for
-PostgreSQL. It is built on [`mxtree`](https://github.com/ratulb/mxtree) for XML
+`mxpersist` is the backend-independent persistence layer for the mx
+database providers. It owns the contracts and does no I/O: `mxdb-pg`
+implements them for PostgreSQL. It is built on [`mxtree`](https://github.com/ratulb/mxtree) for XML
 and JSON primitives.
 
-The standing goal of the family is recorded in `mxcore/docs/VISION.md`;
-this repo must stay standalone, composable, safe, fault-tolerant and
+This repo must stay standalone, composable, safe, fault-tolerant and
 reproducible.
 
 ## Contents
@@ -347,4 +346,3 @@ checks that consumer-facing struct fixtures stay free of `XMLform`/`mxtree`.
 
 - `docs/struct-schema.md` - the struct-to-schema feasibility study and slice 1 notes.
 - `mxdb-pg` - the PostgreSQL implementation of these contracts.
-- `mxcore/docs/VISION.md` - the standing vision for the whole family.
