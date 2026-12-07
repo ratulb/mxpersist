@@ -13,7 +13,7 @@ into a field of parameterized type. The XML `DocStore` adapter lives in
 
 Slice 1 supports scalar fields: `String` (text), `Int` (int) and `Bool`
 (bool), a `Key[String]` or `Key[Int]` key, and a single strong
-`Ref[Target]` link to another `Persistable` document. The key must be the first
+`Link[Target]` link to another `Persistable` document. The key must be the first
 field in slice 1: Mojo 1.2.0 comptime loops cannot accumulate a count, so
 "exactly one key" is enforced as "field 0 is the key and no other field is".
 Unsupported shapes fail compilation with a `comptime assert` naming the
@@ -36,7 +36,7 @@ trait KeyLike:
     comptime field_type: AnyType
 
 
-trait RefLike:
+trait LinkLike:
     """Marker for a single strong link to another document."""
 
     comptime target_doc_name: String
@@ -125,10 +125,10 @@ def _doc_def_of[T: Persistable]() -> DocDef:
             comptime if key_type == Int:
                 members.append(_field(String(fname), String("int")))
         else:
-            comptime if conforms_to(types[i], RefLike):
+            comptime if conforms_to(types[i], LinkLike):
                 comptime target = types[i].target_doc_name
                 members.append(_link(String(fname), String(target)))
-            comptime if not conforms_to(types[i], RefLike):
+            comptime if not conforms_to(types[i], LinkLike):
                 comptime if types[i] == String:
                     members.append(_field(String(fname), String("text")))
                 comptime if types[i] == Int:
@@ -242,8 +242,8 @@ trait Persistable:
         return row^
 
 
-struct Ref[T: Persistable](RefLike, Writable):
-    """Single strong link to another document: `var parent: Ref[Customer]`."""
+struct Link[T: Persistable](LinkLike, Writable):
+    """Single strong link to another document: `var parent: Link[Customer]`."""
 
     comptime target_doc_name = Self.T.doc_name
     var key: String

@@ -83,7 +83,7 @@ These checks fail compilation with a message naming the struct and field:
      for `Uuid`, `Decimal`, `Timestamp`);
    - `Optional[T]` where `T` is a supported scalar;
    - `List[T]` where `T` is a supported scalar or a `Persistable` child;
-   - a `Ref[Target]` style wrapper where `Target: Persistable`;
+   - a `Link[Target]` style wrapper where `Target: Persistable`;
    - a child type that conforms to `Persistable`.
 4. Unsupported types are rejected: `Dict`, tuples, unions/variants, raw
    pointers and references, function types, and anything that does not conform.
@@ -110,7 +110,7 @@ and the trait reads them through `conforms_to` plus `field[...]` access.
 | `List[T]` scalar | list | embedded `<list>` |
 | `List[Child]` | child document | child table, many rows per parent |
 | `Child` (nested struct) | child document | child table, one row per parent |
-| `Ref[Target]` | link | FK column or link table, per `many`/`weak` |
+| `Link[Target]` | link | FK column or link table, per `many`/`weak` |
 
 ## Nested structs as child tables
 
@@ -223,7 +223,7 @@ Slice 1 limits, to be lifted as Mojo's comptime support allows:
 - the key must be the first field, because a comptime loop cannot accumulate a
   count in Mojo 1.2.0 (enforced as "field 0 is the key and no other field is");
 - no `Optional`, `List` or nested structs yet; a single strong
-  `Ref[Target]` link is supported and maps to the existing FK column.
+  `Link[Target]` link is supported and maps to the existing FK column.
 
 ## Spike plan
 

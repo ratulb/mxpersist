@@ -3,7 +3,7 @@ from std.testing import assert_equal, assert_true
 from mxtree import XMLform
 
 from mxpersist.struct_body import row_to_xml, xml_to_row
-from mxpersist.struct_schema import Key, Persistable, Ref, Row
+from mxpersist.struct_schema import Key, Persistable, Link, Row
 
 
 @fieldwise_init
@@ -28,14 +28,14 @@ struct Customer(Persistable):
 struct Order(Persistable):
     comptime doc_name = String("order")
     var id: Key[String]
-    var customer: Ref[Customer]
+    var customer: Link[Customer]
     var total: Int
 
     @staticmethod
     def from_row(row: Row) raises -> Self:
         return Self(
             Key[String](row.text("id")),
-            Ref[Customer](row.text("customer")),
+            Link[Customer](row.text("customer")),
             row.int("total"),
         )
 
@@ -65,7 +65,7 @@ def main() raises:
     assert_true(not back.active)
     print("  ok   row and XML body round-trip with escaping")
 
-    var o = Order(Key[String]("o1"), Ref[Customer]("c1"), 10)
+    var o = Order(Key[String]("o1"), Link[Customer]("c1"), 10)
     var otext = row_to_xml[Order](o.to_row())
     assert_equal(
         otext,

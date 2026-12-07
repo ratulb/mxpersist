@@ -15,7 +15,7 @@ from mxpersist.doc_store import (
     TxnReq,
     TxnResult,
 )
-from mxpersist.struct_schema import Key, Persistable, Ref, Row
+from mxpersist.struct_schema import Key, Persistable, Link, Row
 from mxpersist.struct_store import (
     delete_struct,
     get_struct,
@@ -46,14 +46,14 @@ struct Customer(Persistable):
 struct Order(Persistable):
     comptime doc_name = String("order")
     var id: Key[String]
-    var customer: Ref[Customer]
+    var customer: Link[Customer]
     var total: Int
 
     @staticmethod
     def from_row(row: Row) raises -> Self:
         return Self(
             Key[String](row.text("id")),
-            Ref[Customer](row.text("customer")),
+            Link[Customer](row.text("customer")),
             row.int("total"),
         )
 
@@ -169,7 +169,7 @@ def main() raises:
     assert_equal(blind_rev, 3)
     print("  ok   blind upsert")
 
-    var o_rev = put_struct(store, Order(Key[String]("o1"), Ref[Customer]("c1"), 10))
+    var o_rev = put_struct(store, Order(Key[String]("o1"), Link[Customer]("c1"), 10))
     assert_equal(o_rev, 1)
     var o_read = get_struct[MemoryStore, Order](store, "o1")
     assert_true(o_read)
