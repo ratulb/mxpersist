@@ -197,18 +197,25 @@ Constraints:
 
 ## Slice 1 (implemented)
 
-`mxpersist/struct_schema.mojo` adds `KeyLike`, `Key[T]` and `Persistable` with a
-provided `doc_def()` that returns a `DocDef`. `tests/test_struct_schema.mojo`
-covers text- and int-keyed structs, and `tests/struct_reject.sh` checks that
-a missing key, two keys, an unsupported field type and an unsupported key type
-each fail compilation with the expected message.
+`mxpersist/struct_schema.mojo` adds `KeyLike`, `Key[T]` and `Persistable`.
+`Persistable` requires `doc_name` and `from_row(Row)`; `doc_def()` and
+`to_row()` are provided by reflection. `Row` is a neutral carrier of named
+text fields, so struct consumers never import `mxtree`; `doc_def()` returns
+the same `DocDef` the XML schema describes, so `generate_ddl` consumes both
+sources unchanged. `tests/test_struct_schema.mojo` covers text- and int-keyed
+structs, and `tests/struct_reject.sh` checks that a missing key, two keys, an
+unsupported field type and an unsupported key type each fail compilation with
+the expected message.
 
+`struct_body.mojo` is the internal XML adapter: it renders a `Row` as the
+canonical struct body the XML `DocStore` stores and parses it back,
+fail-closed. It is the only struct module importing `mxtree`.
 `struct_store.mojo` adds `put_struct`, `get_struct`, `delete_struct` and
 `struct_key` over any `DocStore`, tested against an in-memory fake store.
-`to_body()` is provided; `from_body()` is required from the consumer, because
-Mojo 1.2.0 cannot assign a converted value into a field of parameterized type
-(`dst = s` where `V == String` is known still fails). Reading fields works
-when they conform to `Writable`.
+`from_row()` is required from the consumer because Mojo 1.2.0 cannot assign a
+converted value into a field of parameterized type (`dst = s` where
+`V == String` is known still fails). Reading fields works when they conform
+to `Writable`.
 
 Slice 1 limits, to be lifted as Mojo's comptime support allows:
 

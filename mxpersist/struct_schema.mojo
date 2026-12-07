@@ -3,9 +3,13 @@
 A struct conforms to `Persistable`, declares its document name, and marks its
 key field with `Key[T]`. The provided `doc_def()` reflects `Self` at compile
 time and returns the same `DocDef` the XML schema would describe, so
-`generate_ddl` consumes both sources unchanged. `to_body()` is also provided;
-`from_body()` must be implemented by the struct because Mojo 1.2.0 cannot
-assign a converted value into a field of parameterized type.
+`generate_ddl` consumes both sources unchanged.
+
+The struct-facing value carrier is `Row`: named text fields with no document
+encoding. The provided `to_row()` reflects `Self`; `from_row()` must be
+implemented by the struct because Mojo 1.2.0 cannot assign a converted value
+into a field of parameterized type. The XML `DocStore` adapter lives in
+`struct_body.mojo`, so struct consumers never import `mxtree`.
 
 Slice 1 supports scalar fields only: `String` (text), `Int` (int) and `Bool`
 (bool), plus a `Key[String]` or `Key[Int]` key. The key must be the first
@@ -21,8 +25,6 @@ expression is passed down into another helper.
 """
 from std.collections import List
 from std.io import Writer
-
-from mxtree import XMLform
 
 from .schema import DocDef, ListDef, Member
 
@@ -121,26 +123,61 @@ def _to_text[V: Writable](value: V) -> String:
     return String(value)
 
 
-def _escape(text: String) -> String:
-    var out = String()
-    for b in text.as_bytes():
-        if b == 38:  # &
-            out += "&amp;"
-        elif b == 60:  # <
-            out += "&lt;"
-        elif b == 62:  # >
-            out += "&gt;"
-        else:
-            out += chr(Int(b))
-    return out^
+@fieldwise_init
+struct FieldValue(Copyable, Movable):
+    """One named field of a `Row`; `is_null` is reserved for nullable fields."""
+
+    var name: String
+    var text: String
+    var is_null: Bool
+
+
+struct Row(Movable):
+    """Neutral struct payload: named text fields, no document encoding."""
+
+    var fields: List[FieldValue]
+
+    def __init__(out self):
+        self.fields = List[FieldValue]()
+
+    def add(mut self, name: String, text: String, is_null: Bool = False):
+        self.fields.append(FieldValue(name, text, is_null))
+
+    def has(self, name: String) -> Bool:
+        for f in self.fields:
+            if f.name == name:
+                return True
+        return False
+
+    def _get(self, name: String) raises -> FieldValue:
+        for f in self.fields:
+            if f.name == name:
+                if f.is_null:
+                    raise Error("struct row: field '" + name + "' is null")
+                return f.copy()
+        raise Error("struct row: missing field '" + name + "'")
+
+    def text(self, name: String) raises -> String:
+        return self._get(name).text
+
+    def int(self, name: String) raises -> Int:
+        return Int(self._get(name).text)
+
+    def bool(self, name: String) raises -> Bool:
+        var raw = self._get(name).text
+        if raw == "true":
+            return True
+        if raw == "false":
+            return False
+        raise Error("struct row: field '" + name + "' is not a bool")
 
 
 trait Persistable:
     """Opt-in document mapping for a Mojo struct.
 
-    Consumers implement `doc_name` and `from_body` and conform; `doc_def()`
-    and `to_body()` are provided and reflect `Self`. The checks run at compile
-    time whenever `doc_def()` is instantiated.
+    Consumers implement `doc_name` and `from_row` and conform; `doc_def()` and
+    `to_row()` are provided and reflect `Self`. The checks run at compile time
+    whenever `doc_def()` is instantiated.
     """
 
     comptime doc_name: String
@@ -150,29 +187,28 @@ trait Persistable:
         return _doc_def_of[Self]()
 
     @staticmethod
-    def from_body(root: XMLform) raises -> Self:
+    def from_row(row: Row) raises -> Self:
         ...
 
-    def to_body(self) -> String:
-        var out = String("<") + Self.doc_name + ">"
+    def to_row(self) -> Row:
+        var row = Row()
         comptime names = reflect[Self].field_names()
         comptime types = reflect[Self].field_types()
         comptime n = reflect[Self].field_count()
         comptime for i in range(n):
             comptime nm = names[i]
-            out += "<" + String(nm) + ">"
             comptime if conforms_to(types[i], Writable):
                 comptime if types[i] == Bool:
                     var flag = _to_text(reflect[Self].field_ref[i](self))
+                    var text = String("false")
                     if flag == "True":
-                        out += "true"
-                    else:
-                        out += "false"
+                        text = "true"
+                    row.add(String(nm), text)
                 else:
-                    out += _escape(_to_text(reflect[Self].field_ref[i](self)))
+                    row.add(
+                        String(nm), _to_text(reflect[Self].field_ref[i](self))
+                    )
             else:
                 comptime tn = reflect[types[i]].name()
                 comptime assert False, "field type is not Writable: " + tn
-            out += "</" + String(nm) + ">"
-        out += "</" + Self.doc_name + ">"
-        return out^
+        return row^

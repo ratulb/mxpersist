@@ -15,7 +15,7 @@ from mxpersist.doc_store import (
     TxnReq,
     TxnResult,
 )
-from mxpersist.struct_schema import Key, Persistable
+from mxpersist.struct_schema import Key, Persistable, Row
 from mxpersist.struct_store import (
     delete_struct,
     get_struct,
@@ -33,22 +33,13 @@ struct Customer(Persistable):
     var active: Bool
 
     @staticmethod
-    def from_body(root: XMLform) raises -> Self:
-        var id = String()
-        var name = String()
-        var age = 0
-        var active = False
-        for c in root.children():
-            var tag = String(c.tag())
-            if tag == "id":
-                id = c.text()
-            elif tag == "name":
-                name = c.text()
-            elif tag == "age":
-                age = Int(c.text())
-            elif tag == "active":
-                active = c.text() == "true"
-        return Self(Key[String](id), name, age, active)
+    def from_row(row: Row) raises -> Self:
+        return Self(
+            Key[String](row.text("id")),
+            row.text("name"),
+            row.int("age"),
+            row.bool("active"),
+        )
 
 
 struct MemoryStore(DocStore, Movable):

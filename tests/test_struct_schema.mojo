@@ -1,9 +1,7 @@
 from std.testing import assert_equal, assert_true
 
-from mxtree import XMLform
-
 from mxpersist.schema import DocDef
-from mxpersist.struct_schema import Key, Persistable
+from mxpersist.struct_schema import Key, Persistable, Row
 
 
 @fieldwise_init
@@ -15,22 +13,13 @@ struct Customer(Persistable):
     var active: Bool
 
     @staticmethod
-    def from_body(root: XMLform) raises -> Self:
-        var id = String()
-        var name = String()
-        var age = 0
-        var active = False
-        for c in root.children():
-            var tag = String(c.tag())
-            if tag == "id":
-                id = c.text()
-            elif tag == "name":
-                name = c.text()
-            elif tag == "age":
-                age = Int(c.text())
-            elif tag == "active":
-                active = c.text() == "true"
-        return Self(Key[String](id), name, age, active)
+    def from_row(row: Row) raises -> Self:
+        return Self(
+            Key[String](row.text("id")),
+            row.text("name"),
+            row.int("age"),
+            row.bool("active"),
+        )
 
 
 @fieldwise_init
@@ -40,16 +29,8 @@ struct Tag(Persistable):
     var label: String
 
     @staticmethod
-    def from_body(root: XMLform) raises -> Self:
-        var id = 0
-        var label = String()
-        for c in root.children():
-            var tag = String(c.tag())
-            if tag == "id":
-                id = Int(c.text())
-            elif tag == "label":
-                label = c.text()
-        return Self(Key[Int](id), label)
+    def from_row(row: Row) raises -> Self:
+        return Self(Key[Int](row.int("id")), row.text("label"))
 
 
 def main() raises:
@@ -83,36 +64,36 @@ def main() raises:
     assert_equal(td.members[1].type, "text")
     print("  ok   int-keyed struct maps to a DocDef")
 
-    var body = c.to_body()
-    assert_equal(
-        body,
-        "<customer><id>c1</id><name>Ann</name><age>30</age><active>true</active></customer>",
-    )
-    var parsed = XMLform.parse(body)
-    var back = Customer.from_body(parsed)
+    var row = c.to_row()
+    assert_equal(row.text("id"), "c1")
+    assert_equal(row.text("name"), "Ann")
+    assert_equal(row.int("age"), 30)
+    assert_true(row.bool("active"))
+    assert_true(row.has("active"))
+    assert_true(not row.has("missing"))
+    var back = Customer.from_row(row)
     assert_equal(back.id.value, "c1")
     assert_equal(back.name, "Ann")
     assert_equal(back.age, 30)
     assert_true(back.active)
-    print("  ok   body round-trips through XML")
+    print("  ok   row round-trips without a document encoding")
 
-    var tricky = Customer(Key[String]("a&b"), "x < y & z", -7, False)
-    var tricky_body = tricky.to_body()
-    assert_equal(
-        tricky_body,
-        (
-            "<customer><id>a&amp;b</id><name>x &lt; y &amp;"
-            " z</name><age>-7</age><active>false</active></customer>"
-        ),
-    )
-    var tricky_back = Customer.from_body(XMLform.parse(tricky_body))
-    assert_equal(tricky_back.id.value, "a&b")
-    assert_equal(tricky_back.name, "x < y & z")
-    assert_equal(tricky_back.age, -7)
-    assert_true(not tricky_back.active)
-    print("  ok   text is escaped and unescaped")
+    var tag_row = Tag(Key[Int](-3), "t").to_row()
+    assert_equal(tag_row.int("id"), -3)
+    assert_equal(Tag.from_row(tag_row).id.value, -3)
+    print("  ok   int key and negative int map to a row")
 
-    var tag_body = Tag(Key[Int](-3), "t").to_body()
-    assert_equal(tag_body, "<tag><id>-3</id><label>t</label></tag>")
-    print("  ok   int key and negative int serialize")
+    var missing = False
+    try:
+        _ = row.text("missing")
+    except:
+        missing = True
+    assert_true(missing)
+    var bad_int = False
+    try:
+        _ = row.int("name")
+    except:
+        bad_int = True
+    assert_true(bad_int)
+    print("  ok   row getters fail closed")
     print("struct schema tests passed")

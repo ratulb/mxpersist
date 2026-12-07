@@ -1,5 +1,4 @@
-from mxtree import XMLform
-from mxpersist.struct_schema import Key, Persistable
+from mxpersist.struct_schema import Key, Persistable, Row
 
 
 @fieldwise_init
@@ -9,8 +8,8 @@ struct BadType(Persistable):
     var ratio: Float64
 
     @staticmethod
-    def from_body(root: XMLform) raises -> Self:
-        _ = root
+    def from_row(row: Row) raises -> Self:
+        _ = row
         return Self(Key[String](""), 0.0)
 
 

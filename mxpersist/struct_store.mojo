@@ -2,14 +2,16 @@
 
 `put_struct`, `get_struct` and `delete_struct` build one document
 transaction from a `Persistable` value, so callers work with their structs
-instead of `TxnOp`/`TxnReq`. The stored body is the struct's `to_body()` XML;
-`get_struct` reconstructs the struct with its `from_body()`.
+instead of `TxnOp`/`TxnReq`. The struct API speaks `Row`; the XML rendering
+of a row is an internal detail of `struct_body.mojo`, so consumers never
+import `mxtree`.
 """
 from std.collections import List
 
 from mxtree import XMLform
 
 from .doc_store import DOC_DEL, DOC_PUT, DocStore, GetReq, TxnOp, TxnReq
+from .struct_body import row_to_xml, xml_to_row
 from .struct_schema import KeyLike, Persistable, _to_text
 
 
@@ -42,7 +44,7 @@ def put_struct[
             struct_key(value),
             expect_rev,
             blind,
-            Optional[XMLform](XMLform.parse(value.to_body())),
+            Optional[XMLform](XMLform.parse(row_to_xml[T](value.to_row()))),
         )
     )
     var result = store.txn(
@@ -57,7 +59,7 @@ def get_struct[
     var read = store.get(GetReq(T.doc_name, T.doc_name, key), timeout_ms)
     if not read.found:
         return Optional[T]()
-    return Optional[T](T.from_body(read.body.value()))
+    return Optional[T](T.from_row(xml_to_row[T](read.body.value())))
 
 
 def delete_struct[
