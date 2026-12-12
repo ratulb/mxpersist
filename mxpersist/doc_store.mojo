@@ -301,6 +301,11 @@ struct ChainHeadReq(Copyable, Movable):
     var seq: Int
 
 
+comptime TRANSCRIPT_MARKER_TEXT = (
+    "previous turn faulted; rows above were not committed"
+)
+
+
 @fieldwise_init
 struct ResyncReq(Copyable, Movable):
     var schema: String
@@ -308,6 +313,7 @@ struct ResyncReq(Copyable, Movable):
     var conv: String
     var next_seq: Int
     var trigger_id: String
+    var marker_text: String
 
 
 struct ResyncResult(Movable):
