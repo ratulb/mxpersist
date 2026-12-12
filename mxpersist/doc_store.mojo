@@ -164,6 +164,145 @@ struct TxnResult(Movable):
         self.revs = revs^
 
 
+@fieldwise_init
+struct ConvOpenReq(Copyable, Movable):
+    var schema: String
+    var doc: String
+    var conv: String
+    var actor: String
+    var parent_conv: String
+    var fork_seq: Int
+    var now_ms: Int
+
+
+@fieldwise_init
+struct BlobPutReq(Copyable, Movable):
+    var schema: String
+    var doc: String
+    var hash: String
+    var bytes_hex: String
+    var now_ms: Int
+
+
+@fieldwise_init
+struct AppendReq(Copyable, Movable):
+    var schema: String
+    var doc: String
+    var conv: String
+    var seq: Int
+    var step: Int
+    var role: String
+    var tool_call_id: String
+    var tool_name: String
+    var content_text: String
+    var has_text: Bool
+    var content_ref: String
+    var effect_id: String
+    var attempt: Int
+    var now_ms: Int
+
+
+struct AppendResult(Movable):
+    var status: String
+
+    def __init__(out self):
+        self.status = String()
+
+    def __init__(out self, status: String):
+        self.status = status.copy()
+
+
+@fieldwise_init
+struct RangeReq(Copyable, Movable):
+    var schema: String
+    var doc: String
+    var conv: String
+    var from_seq: Int
+    var to_seq: Int
+
+
+struct TranscriptRow(Movable):
+    var seq: Int
+    var step: Int
+    var role: String
+    var tool_call_id: Optional[String]
+    var tool_name: Optional[String]
+    var content_text: Optional[String]
+    var content_ref: Optional[String]
+    var content_hash: String
+    var content_size: Int
+    var effect_id: Optional[String]
+    var attempt: Optional[Int]
+    var chain_hash: String
+
+    def __init__(out self):
+        self.seq = 0
+        self.step = 0
+        self.role = String()
+        self.tool_call_id = Optional[String]()
+        self.tool_name = Optional[String]()
+        self.content_text = Optional[String]()
+        self.content_ref = Optional[String]()
+        self.content_hash = String()
+        self.content_size = 0
+        self.effect_id = Optional[String]()
+        self.attempt = Optional[Int]()
+        self.chain_hash = String()
+
+    def __init__(
+        out self,
+        seq: Int,
+        step: Int,
+        role: String,
+        var tool_call_id: Optional[String],
+        var tool_name: Optional[String],
+        var content_text: Optional[String],
+        var content_ref: Optional[String],
+        content_hash: String,
+        content_size: Int,
+        var effect_id: Optional[String],
+        var attempt: Optional[Int],
+        chain_hash: String,
+    ):
+        self.seq = seq
+        self.step = step
+        self.role = role.copy()
+        self.tool_call_id = tool_call_id^
+        self.tool_name = tool_name^
+        self.content_text = content_text^
+        self.content_ref = content_ref^
+        self.content_hash = content_hash.copy()
+        self.content_size = content_size
+        self.effect_id = effect_id^
+        self.attempt = attempt^
+        self.chain_hash = chain_hash.copy()
+
+
+struct TranscriptPage(Movable):
+    var rows: List[TranscriptRow]
+
+    def __init__(out self):
+        self.rows = List[TranscriptRow]()
+
+    def __init__(out self, var rows: List[TranscriptRow]):
+        self.rows = rows^
+
+
+@fieldwise_init
+struct ChainHeadReq(Copyable, Movable):
+    var schema: String
+    var doc: String
+    var conv: String
+    var seq: Int
+
+
+@fieldwise_init
+struct BlobGetReq(Copyable, Movable):
+    var schema: String
+    var doc: String
+    var hash: String
+
+
 trait DocStore:
     """Typed document operations over one resolved service namespace."""
 
@@ -178,3 +317,40 @@ trait DocStore:
 
     def txn(mut self, req: TxnReq, timeout_ms: Int) raises -> TxnResult:
         ...
+
+    # Transcript log + blob handles (step 2). Defaults raise "denied" so
+    # existing implementations keep compiling; stores that support the
+    # append-only log override them. Nullable fields use the conventions
+    # documented on each request (empty string / negative = absent).
+
+    def conv_open(mut self, req: ConvOpenReq, timeout_ms: Int) raises -> Bool:
+        raise Error("denied: conv_open not supported by this DocStore")
+
+    def blob_put(mut self, req: BlobPutReq, timeout_ms: Int) raises -> String:
+        raise Error("denied: blob_put not supported by this DocStore")
+
+    def transcript_append(
+        mut self, req: AppendReq, timeout_ms: Int
+    ) raises -> AppendResult:
+        raise Error("denied: transcript_append not supported by this DocStore")
+
+    def transcript_read_range(
+        mut self, req: RangeReq, timeout_ms: Int
+    ) raises -> TranscriptPage:
+        raise Error(
+            "denied: transcript_read_range not supported by this DocStore"
+        )
+
+    def transcript_chain_head(
+        mut self, req: ChainHeadReq, timeout_ms: Int
+    ) raises -> String:
+        raise Error(
+            "denied: transcript_chain_head not supported by this DocStore"
+        )
+
+    def transcript_blob_get(
+        mut self, req: BlobGetReq, timeout_ms: Int
+    ) raises -> String:
+        raise Error(
+            "denied: transcript_blob_get not supported by this DocStore"
+        )
