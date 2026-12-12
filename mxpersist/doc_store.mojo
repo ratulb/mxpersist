@@ -199,6 +199,7 @@ struct AppendReq(Copyable, Movable):
     var content_ref: String
     var effect_id: String
     var attempt: Int
+    var trigger_id: String
     var now_ms: Int
 
 
@@ -234,6 +235,7 @@ struct TranscriptRow(Movable):
     var effect_id: Optional[String]
     var attempt: Optional[Int]
     var chain_hash: String
+    var trigger_id: Optional[String]
 
     def __init__(out self):
         self.seq = 0
@@ -248,6 +250,7 @@ struct TranscriptRow(Movable):
         self.effect_id = Optional[String]()
         self.attempt = Optional[Int]()
         self.chain_hash = String()
+        self.trigger_id = Optional[String]()
 
     def __init__(
         out self,
@@ -263,6 +266,7 @@ struct TranscriptRow(Movable):
         var effect_id: Optional[String],
         var attempt: Optional[Int],
         chain_hash: String,
+        var trigger_id: Optional[String],
     ):
         self.seq = seq
         self.step = step
@@ -276,6 +280,7 @@ struct TranscriptRow(Movable):
         self.effect_id = effect_id^
         self.attempt = attempt^
         self.chain_hash = chain_hash.copy()
+        self.trigger_id = trigger_id^
 
 
 struct TranscriptPage(Movable):
@@ -294,6 +299,32 @@ struct ChainHeadReq(Copyable, Movable):
     var doc: String
     var conv: String
     var seq: Int
+
+
+@fieldwise_init
+struct ResyncReq(Copyable, Movable):
+    var schema: String
+    var doc: String
+    var conv: String
+    var next_seq: Int
+    var trigger_id: String
+
+
+struct ResyncResult(Movable):
+    # head_seq/marker_seq are -1 when absent.
+    var head_seq: Int
+    var marker_seq: Int
+    var foreign_ahead: Bool
+
+    def __init__(out self):
+        self.head_seq = -1
+        self.marker_seq = -1
+        self.foreign_ahead = False
+
+    def __init__(out self, head_seq: Int, marker_seq: Int, foreign_ahead: Bool):
+        self.head_seq = head_seq
+        self.marker_seq = marker_seq
+        self.foreign_ahead = foreign_ahead
 
 
 @fieldwise_init
@@ -353,4 +384,11 @@ trait DocStore:
     ) raises -> String:
         raise Error(
             "denied: transcript_blob_get not supported by this DocStore"
+        )
+
+    def transcript_resync_probe(
+        mut self, req: ResyncReq, timeout_ms: Int
+    ) raises -> ResyncResult:
+        raise Error(
+            "denied: transcript_resync_probe not supported by this DocStore"
         )
