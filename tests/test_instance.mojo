@@ -173,7 +173,8 @@ def main() raises:
         var qty = String(r - 500)
         var cents = String(r % 100)
         if len(cents.as_bytes()) == 1:
-            cents = "0" + cents
+            var c0 = cents
+            cents = "0" + c0
         var total = String(r) + "." + cents
         var base = '<order><id>o' + String(round) + '</id><customer>c' + String(r) + '</customer><status>paid</status><total>' + total + '</total><lines><item><qty>' + qty + '</qty></item></lines><tags><ref>' + String(r) + '</ref></tags></order>'
         ok(s, "order", base)

@@ -14,18 +14,18 @@ version = "0.4.0"
 backend = { name = "pixi-build-mojo", version = "==0.2.10" }
 
 [package.build-dependencies]
-mojo-compiler = ">=1.2.0"
-mxtree = { git = "https://github.com/ratulb/mxtree", rev = "76ffdd15f02cf4e0edf57077e061a5f4e5082b3c" }
+mojo-compiler = ">=1.3.0"
+mxtree = { git = "https://github.com/ratulb/mxtree", rev = "1aa889b46f09360400de9336e1d38b4b8a70fac9" }
 
 [package.host-dependencies]
-mxtree = { git = "https://github.com/ratulb/mxtree", rev = "76ffdd15f02cf4e0edf57077e061a5f4e5082b3c" }
+mxtree = { git = "https://github.com/ratulb/mxtree", rev = "1aa889b46f09360400de9336e1d38b4b8a70fac9" }
 
 [package.run-dependencies]
-mxtree = { git = "https://github.com/ratulb/mxtree", rev = "76ffdd15f02cf4e0edf57077e061a5f4e5082b3c" }
+mxtree = { git = "https://github.com/ratulb/mxtree", rev = "1aa889b46f09360400de9336e1d38b4b8a70fac9" }
 
 [dependencies]
-mojo = "==1.2.0"
-mxtree = { git = "https://github.com/ratulb/mxtree", rev = "76ffdd15f02cf4e0edf57077e061a5f4e5082b3c" }
+mojo = "==1.3.0"
+mxtree = { git = "https://github.com/ratulb/mxtree", rev = "1aa889b46f09360400de9336e1d38b4b8a70fac9" }
 
 [tasks]
 test-schema = "mojo run -I . tests/test_schema.mojo"
