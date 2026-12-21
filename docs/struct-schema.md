@@ -14,7 +14,7 @@ The struct path is a separate, additive path:
 - a new CLI in `mxdb-pg`;
 - no change to existing exports or behavior.
 
-`mxcore` and `mxlang` consume pinned revisions and are not affected by this
+`mxloom` and `mxlang` consume pinned revisions and are not affected by this
 work. Nothing here changes how they parse XML or use `mxtree`.
 
 ## Verdict
@@ -186,7 +186,7 @@ Constraints:
 
 ## Risks
 
-1. Reflection API instability. Pin Mojo 1.2.0 and test on upgrade.
+1. Reflection API instability. Pin Mojo and test on upgrade.
 2. Private and std fields. Only opt-in `Persistable` types are walked; std
    collections are classified before recursion.
 3. No field annotations. Metadata must live in wrapper types or the trait.
@@ -212,7 +212,7 @@ canonical struct body the XML `DocStore` stores and parses it back,
 fail-closed. It is the only struct module importing `mxtree`.
 `struct_store.mojo` adds `put_struct`, `get_struct`, `delete_struct` and
 `struct_key` over any `DocStore`, tested against an in-memory fake store.
-`from_row()` is required from the consumer because Mojo 1.2.0 cannot assign a
+`from_row()` is required from the consumer because Mojo cannot assign a
 converted value into a field of parameterized type (`dst = s` where
 `V == String` is known still fails). Reading fields works when they conform
 to `Writable`.
@@ -221,14 +221,14 @@ Slice 1 limits, to be lifted as Mojo's comptime support allows:
 
 - scalar fields only (`String`, `Int`, `Bool`);
 - the key must be the first field, because a comptime loop cannot accumulate a
-  count in Mojo 1.2.0 (enforced as "field 0 is the key and no other field is");
+  count in Mojo (enforced as "field 0 is the key and no other field is");
 - no `Optional`, `List` or nested structs yet; a single strong
   `Link[Target]` link is supported and maps to the existing FK column.
 
 ## Spike plan
 
 1. Descriptor dump for one nested struct with scalars, `Optional`, `List` and a
-   child, under Mojo 1.2.0.
+   child, under the pinned Mojo.
 2. Classification: one wrapper type and `conforms_to` inside `comptime for`.
 3. Enforced rules: a failing struct produces the expected compile error.
 4. Schema parity: struct-derived DDL equals the hand-written XML schema DDL

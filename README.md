@@ -33,7 +33,7 @@ private while they evolve):
 
 ```toml
 [dependencies]
-mojo = "==1.2.0"
+mojo = "==1.3.0"
 mxpersist = { git = "https://github.com/ratulb/mxpersist", rev = "<pinned-rev>" }
 ```
 
@@ -168,7 +168,7 @@ Rules are enforced at compile time with a message naming the struct and field:
 
 `Row` is a neutral carrier of named text fields - `text(name)`, `int(name)`,
 `bool(name)`, `has(name)` - with no document encoding attached. `from_row` is
-required from you because Mojo 1.2.0 cannot assign a converted value into a
+required from you because Mojo cannot assign a converted value into a
 field of parameterized type.
 
 ### Both produce a `DocDef`
@@ -338,7 +338,7 @@ checks that consumer-facing struct fixtures stay free of `XMLform`/`mxtree`.
 - Struct slice 1: scalar fields (`String`, `Int`, `Bool`), one key of
   `Key[String]`/`Key[Int]`, and single strong `Link[Target]` links. No
   `Optional`, `List`, or nested structs yet.
-- The key must be the first field (a Mojo 1.2.0 comptime limitation).
+- The key must be the first field (a Mojo comptime limitation).
 - `mxpersist` owns contracts only. PostgreSQL DDL generation, execution,
   stores, and the durable host tables live in `mxdb-pg`.
 
