@@ -13,5 +13,5 @@ def fault_code(e: Error) -> String:
     var b = s.as_bytes()
     for i in range(len(b)):
         if b[i] == 58:  # ':'
-            return String(StringSlice(unsafe_from_utf8=b[:i]))
+            return String(StringSpan(unsafe_from_utf8=b[:i]))
     return String("state")
