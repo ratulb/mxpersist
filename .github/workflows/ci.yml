@@ -10,15 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # mxtree is a private sibling today; a PAT in SIBLING_TOKEN lets pixi
-      # fetch it. Once the siblings are public this step does nothing.
-      - name: Configure git for private sibling deps
-        env:
-          TOKEN: ${{ secrets.SIBLING_TOKEN }}
-        run: |
-          if [ -n "$TOKEN" ]; then
-            git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
       - name: Install pixi
         run: |
           curl -fsSL https://pixi.sh/install.sh | bash
