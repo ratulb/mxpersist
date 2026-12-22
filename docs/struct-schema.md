@@ -1,7 +1,8 @@
 # Struct-to-schema feasibility study
 
-Status: study only. No code changes. This document records what it would take to
-generate DDL from Mojo structs, next to the existing XML schema path.
+What it would take to generate DDL from Mojo structs, next to the XML schema
+path. The implemented slice is described in the README; this document keeps
+the design space and the open decisions.
 
 ## Scope and isolation
 
@@ -13,9 +14,6 @@ The struct path is a separate, additive path:
   `mxpersist`;
 - a new CLI in `mxdb-pg`;
 - no change to existing exports or behavior.
-
-`mxloom` and `mxlang` consume pinned revisions and are not affected by this
-work. Nothing here changes how they parse XML or use `mxtree`.
 
 ## Verdict
 
@@ -31,7 +29,7 @@ work. Nothing here changes how they parse XML or use `mxtree`.
 The practical result is a toolkit for opt-in, annotated structs, not a generic
 ORM.
 
-## What Mojo reflection provides (1.2.0)
+## What Mojo reflection provides
 
 Reference: <https://mojolang.org/docs/manual/metaprogramming/reflection/>.
 
@@ -194,45 +192,3 @@ Constraints:
 5. Migrations. A field rename looks like drop plus add and is refused as
    destructive; stable field ids or rename metadata would be needed later.
 6. Child body ownership (see above) affects what `mx_body` means for parents.
-
-## Slice 1 (implemented)
-
-`mxpersist/struct_schema.mojo` adds `KeyLike`, `Key[T]` and `Persistable`.
-`Persistable` requires `doc_name` and `from_row(Row)`; `doc_def()` and
-`to_row()` are provided by reflection. `Row` is a neutral carrier of named
-text fields, so struct consumers never import `mxtree`; `doc_def()` returns
-the same `DocDef` the XML schema describes, so `generate_ddl` consumes both
-sources unchanged. `tests/test_struct_schema.mojo` covers text- and int-keyed
-structs, and `tests/struct_reject.sh` checks that a missing key, two keys, an
-unsupported field type and an unsupported key type each fail compilation with
-the expected message.
-
-`struct_body.mojo` is the internal XML adapter: it renders a `Row` as the
-canonical struct body the XML `DocStore` stores and parses it back,
-fail-closed. It is the only struct module importing `mxtree`.
-`struct_store.mojo` adds `put_struct`, `get_struct`, `delete_struct` and
-`struct_key` over any `DocStore`, tested against an in-memory fake store.
-`from_row()` is required from the consumer because Mojo cannot assign a
-converted value into a field of parameterized type (`dst = s` where
-`V == String` is known still fails). Reading fields works when they conform
-to `Writable`.
-
-Slice 1 limits, to be lifted as Mojo's comptime support allows:
-
-- scalar fields only (`String`, `Int`, `Bool`);
-- the key must be the first field, because a comptime loop cannot accumulate a
-  count in Mojo (enforced as "field 0 is the key and no other field is");
-- no `Optional`, `List` or nested structs yet; a single strong
-  `Link[Target]` link is supported and maps to the existing FK column.
-
-## Spike plan
-
-1. Descriptor dump for one nested struct with scalars, `Optional`, `List` and a
-   child, under the pinned Mojo.
-2. Classification: one wrapper type and `conforms_to` inside `comptime for`.
-3. Enforced rules: a failing struct produces the expected compile error.
-4. Schema parity: struct-derived DDL equals the hand-written XML schema DDL
-   for the same model.
-5. Child tables: one nested struct with its own key and a parent FK; check
-   cascade and `referrers`.
-6. CLI: `struct-ddl` against a source directory and against a `.mojoc`.

@@ -23,7 +23,7 @@ reproducible.
 - [Faults](#faults)
 - [Module map](#module-map)
 - [Testing](#testing)
-- [Status and limits](#status-and-limits)
+- [Limits](#limits)
 - [Further reading](#further-reading)
 
 ## Install
@@ -332,10 +332,9 @@ Individual tasks: `test-schema`, `test-instance`, `test-struct`,
 compiles bad structs and asserts the expected compile-time messages; it also
 checks that consumer-facing struct fixtures stay free of `XMLform`/`mxtree`.
 
-## Status and limits
+## Limits
 
-- The XML path is the primary contract; the struct path is additive.
-- Struct slice 1: scalar fields (`String`, `Int`, `Bool`), one key of
+- Structs support scalar fields (`String`, `Int`, `Bool`), one key of
   `Key[String]`/`Key[Int]`, and single strong `Link[Target]` links. No
   `Optional`, `List`, or nested structs yet.
 - The key must be the first field (a Mojo comptime limitation).
