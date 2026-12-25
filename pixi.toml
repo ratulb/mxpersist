@@ -15,17 +15,17 @@ backend = { name = "pixi-build-mojo", version = "==0.2.10" }
 
 [package.build-dependencies]
 mojo-compiler = ">=1.3.0"
-mxtree = { git = "https://github.com/ratulb/mxtree", rev="2bd0cf1d737921cef34457bba282b9b9edb01158" }
+mxtree = { git = "https://github.com/ratulb/mxtree", rev="980b6662ec41af4e300cc21450fb973b97c9748e" }
 
 [package.host-dependencies]
-mxtree = { git = "https://github.com/ratulb/mxtree", rev="2bd0cf1d737921cef34457bba282b9b9edb01158" }
+mxtree = { git = "https://github.com/ratulb/mxtree", rev="980b6662ec41af4e300cc21450fb973b97c9748e" }
 
 [package.run-dependencies]
-mxtree = { git = "https://github.com/ratulb/mxtree", rev="2bd0cf1d737921cef34457bba282b9b9edb01158" }
+mxtree = { git = "https://github.com/ratulb/mxtree", rev="980b6662ec41af4e300cc21450fb973b97c9748e" }
 
 [dependencies]
 mojo = "==1.3.0"
-mxtree = { git = "https://github.com/ratulb/mxtree", rev="2bd0cf1d737921cef34457bba282b9b9edb01158" }
+mxtree = { git = "https://github.com/ratulb/mxtree", rev="980b6662ec41af4e300cc21450fb973b97c9748e" }
 
 [tasks]
 test-schema = "mojo run -I . tests/test_schema.mojo"
