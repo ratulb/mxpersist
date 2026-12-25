@@ -158,7 +158,8 @@ var row = Customer(Key[String]("c1"), "Ann", 30, True).to_row()
 var back = Customer.from_row(row)
 ```
 
-Rules are enforced at compile time with a message naming the struct and field:
+Rules are enforced at compile time, with a message naming the violated rule
+(and, for unsupported types, the offending type):
 
 - the first field is the key and no other field is (`Key[String]` or
   `Key[Int]` today);
